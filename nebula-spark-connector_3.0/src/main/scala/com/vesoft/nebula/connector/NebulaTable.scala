@@ -58,7 +58,22 @@ class NebulaTable(schema: StructType, nebulaOptions: NebulaOptions)
       }
     }
     LOG.info(s"options ${options}")
-    new NebulaWriterBuilder(logicalWriteInfo.schema(), SaveMode.Append, nebulaOptions)
+    val writeOptions =
+      if (nebulaOptions.operaType == OperaType.WRITE) {
+        nebulaOptions
+      } else {
+        getWriteNebulaOptions(logicalWriteInfo.options())
+      }
+    new NebulaWriterBuilder(logicalWriteInfo.schema(), SaveMode.Append, writeOptions)
+  }
+
+  private def getWriteNebulaOptions(options: CaseInsensitiveStringMap): NebulaOptions = {
+    var parameters = nebulaOptions.parameters.originalMap ++ Map(
+      NebulaOptions.OPERATE_TYPE -> OperaType.WRITE.toString)
+    options.asCaseSensitiveMap().asScala.foreach {
+      case (key, value) => parameters += (key -> value)
+    }
+    new NebulaOptions(CaseInsensitiveMap(parameters))
   }
 
   /**
