@@ -5,24 +5,16 @@
 
 package com.vesoft.nebula.connector
 
-import java.util
-
 import com.vesoft.nebula.connector.nebula.MetaProvider
 import com.vesoft.nebula.connector.ssl.{CASSLSignParams, SelfSSLSignParams}
 import com.vesoft.nebula.connector.utils.{AddressCheckUtil, Validations}
 import org.apache.spark.sql.catalyst.util.CaseInsensitiveMap
-import org.apache.spark.sql.connector.catalog.{
-  Identifier,
-  NamespaceChange,
-  SupportsNamespaces,
-  Table,
-  TableCatalog,
-  TableChange
-}
+import org.apache.spark.sql.connector.catalog._
 import org.apache.spark.sql.connector.expressions.Transform
 import org.apache.spark.sql.types.StructType
 import org.apache.spark.sql.util.CaseInsensitiveStringMap
 
+import java.util
 import scala.collection.JavaConverters._
 import scala.collection.mutable.ListBuffer
 
@@ -148,9 +140,6 @@ class NebulaCatalog extends TableCatalog with SupportsNamespaces {
                                 dataType: String,
                                 partitionNumber: String): Map[String, String] = {
     val tableOptions = new ListBuffer[(String, String)]
-    catalogOptions.asCaseSensitiveMap().asScala.foreach {
-      case (key, value) => tableOptions.append((key, value))
-    }
     tableOptions.append(NebulaOptions.OPERATE_TYPE -> OperaType.READ.toString)
     tableOptions.append(NebulaOptions.TYPE -> dataType)
     tableOptions.append(NebulaOptions.SPACE_NAME -> space)
@@ -158,6 +147,9 @@ class NebulaCatalog extends TableCatalog with SupportsNamespaces {
     tableOptions.append(NebulaOptions.RETURN_COLS -> getOption(NebulaOptions.RETURN_COLS).getOrElse(""))
     tableOptions.append(NebulaOptions.NO_COLUMN -> getOption(NebulaOptions.NO_COLUMN).getOrElse("false"))
     tableOptions.append(NebulaOptions.PARTITION_NUMBER -> partitionNumber)
+    catalogOptions.asCaseSensitiveMap().asScala.foreach {
+      case (key, value) => tableOptions.append((key, value))
+    }
     tableOptions.toMap
   }
 

@@ -105,7 +105,8 @@ class NebulaOptions(@transient val parameters: CaseInsensitiveMap[String]) exten
   var limit: Int                      = _
   var pushDownFiltersEnabled: Boolean = _
   var ngql: String                    = _
-  if (operaType == OperaType.READ) {
+  //if (operaType == OperaType.READ) {
+  if (true) {
     returnCols = parameters(RETURN_COLS)
     noColumn = parameters.getOrElse(NO_COLUMN, false).toString.toBoolean
     partitionNums = parameters(PARTITION_NUMBER)
@@ -140,7 +141,8 @@ class NebulaOptions(@transient val parameters: CaseInsensitiveMap[String]) exten
   var overwrite: Boolean         = _
   var disableWriteLog: Boolean   = _
 
-  if (operaType == OperaType.WRITE) {
+  //if (operaType == OperaType.WRITE) {
+  if (true) {
     require(parameters.isDefinedAt(GRAPH_ADDRESS),
             s"option $GRAPH_ADDRESS is required and can not be blank")
     graphAddress = parameters(GRAPH_ADDRESS)
