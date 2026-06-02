@@ -140,7 +140,14 @@ class NebulaCatalog extends TableCatalog with SupportsNamespaces {
                                 dataType: String,
                                 partitionNumber: String): Map[String, String] = {
     val tableOptions = new ListBuffer[(String, String)]
-    tableOptions.append(NebulaOptions.OPERATE_TYPE -> OperaType.READ.toString)
+    tableOptions.append(NebulaOptions.OPERATE_TYPE -> OperaType.SQL.toString)
+    tableOptions.append(NebulaOptions.VERTEX_FIELD -> getOption(NebulaOptions.VERTEX_FIELD).getOrElse("_vertexId"))
+    tableOptions.append(NebulaOptions.VID_POLICY -> getOption(NebulaOptions.VID_POLICY).getOrElse(""))
+    tableOptions.append(NebulaOptions.SRC_VERTEX_FIELD -> getOption(NebulaOptions.SRC_VERTEX_FIELD).getOrElse("_srcId"))
+    tableOptions.append(NebulaOptions.DST_VERTEX_FIELD -> getOption(NebulaOptions.DST_VERTEX_FIELD).getOrElse("_dstId"))
+    tableOptions.append(NebulaOptions.RANK_FIELD -> getOption(NebulaOptions.RANK_FIELD).getOrElse("_rank"))
+    tableOptions.append(NebulaOptions.SRC_POLICY -> getOption(NebulaOptions.SRC_POLICY).getOrElse(""))
+    tableOptions.append(NebulaOptions.DST_POLICY -> getOption(NebulaOptions.DST_POLICY).getOrElse(""))
     tableOptions.append(NebulaOptions.TYPE -> dataType)
     tableOptions.append(NebulaOptions.SPACE_NAME -> space)
     tableOptions.append(NebulaOptions.LABEL -> label)

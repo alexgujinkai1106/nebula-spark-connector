@@ -27,6 +27,7 @@ object OperaType extends Enumeration {
   type Operation = Value
   val READ  = Value("read")
   val WRITE = Value("write")
+  val SQL = Value("sql")
 }
 
 object WriteMode extends Enumeration {
