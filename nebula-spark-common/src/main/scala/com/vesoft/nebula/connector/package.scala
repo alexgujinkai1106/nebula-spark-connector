@@ -17,7 +17,7 @@ package object connector {
   type EdgeRank           = Long
 
   case class NebulaVertex(vertexIDSlice: VertexIDSlice, values: PropertyValues) {
-    def propertyValues = values.mkString(", ")
+    def propertyValues = values.map { case "" => "null"; case v => v }.mkString(", ")
 
     override def toString: String = {
       s"Vertex ID: ${vertexIDSlice}, Values: ${values.mkString(", ")}"
@@ -42,7 +42,7 @@ package object connector {
                         target: VertexIDSlice,
                         rank: Option[EdgeRank],
                         values: PropertyValues) {
-    def propertyValues: String = values.mkString(", ")
+    def propertyValues: String = values.map { case "" => "null"; case v => v }.mkString(", ")
 
     override def toString: String = {
       s"Edge: ${source}->${target}@${rank} values: ${propertyValues}"
