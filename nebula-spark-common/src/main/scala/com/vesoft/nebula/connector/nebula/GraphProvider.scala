@@ -38,6 +38,8 @@ class GraphProvider(addresses: List[Address],
   @transient val nebulaPoolConfig = new NebulaPoolConfig
 
   @transient val pool: NebulaPool = new NebulaPool
+  @transient private var graphSession: Session = _
+  @transient private var currentSpace: Option[String] = Option.empty
   val address                     = addresses.map { case (host, port) => new HostAddress(host, port) }
   nebulaPoolConfig.setMaxConnSize(1)
   nebulaPoolConfig.setTimeout(timeout)
@@ -61,13 +63,28 @@ class GraphProvider(addresses: List[Address],
   val randAddr = scala.util.Random.shuffle(address)
   pool.init(randAddr.asJava, nebulaPoolConfig)
 
-  lazy val session: Session = pool.getSession(user, password, true)
+  private def session: Session = {
+    if (graphSession == null) {
+      graphSession = pool.getSession(user, password, true)
+    }
+    graphSession
+  }
 
   /**
     * release session
     */
-  def releaseGraphClient(): Unit =
-    session.release()
+  def releaseGraphClient(): Unit = {
+    if (graphSession != null) {
+      try {
+        graphSession.release()
+      } catch {
+        case e: Throwable =>
+          LOG.warn(s"release graph session failed: ${e.getMessage}")
+      } finally {
+        graphSession = null
+      }
+    }
+  }
 
   override def close(): Unit = {
     releaseGraphClient()
@@ -90,7 +107,25 @@ class GraphProvider(addresses: List[Address],
       LOG.error(s"switch space $space failed, ${result.getErrorMessage}")
       throw new RuntimeException(s"switch space $space failed, ${result.getErrorMessage}")
     }
+    currentSpace = Option(space)
     true
+  }
+
+  private def reconnectSession(): Option[ResultSet] = {
+    LOG.warn("graph session is invalid, reconnect and retry statement")
+    releaseGraphClient()
+    graphSession = pool.getSession(user, password, true)
+    currentSpace
+      .map(space => graphSession.execute(s"use $space"))
+      .filter(result => !result.isSucceeded)
+  }
+
+  private def isSessionInvalid(errorMessage: String): Boolean = {
+    if (errorMessage == null) {
+      return false
+    }
+    val msg = errorMessage.toLowerCase
+    msg.contains("session") && (msg.contains("not found") || msg.contains("invalid"))
   }
 
   /**
@@ -99,6 +134,17 @@ class GraphProvider(addresses: List[Address],
     * @param statement insert tag/edge statement
     * @return execute result
     */
-  def submit(statement: String): ResultSet =
-    session.execute(statement)
+  def submit(statement: String): ResultSet = {
+    try {
+      val result = session.execute(statement)
+      if (!result.isSucceeded && isSessionInvalid(result.getErrorMessage)) {
+        reconnectSession().getOrElse(session.execute(statement))
+      } else {
+        result
+      }
+    } catch {
+      case e: Throwable if isSessionInvalid(e.getMessage) =>
+        reconnectSession().getOrElse(session.execute(statement))
+    }
+  }
 }
